@@ -1,0 +1,60 @@
+name: CI Pipeline - Catalogo de Documentos
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-test-validate:
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Checkout del repositorio
+      - name: Descargar codigo del repositorio
+        uses: actions/checkout@v4
+
+      # 2. Preparar .env temporal desde .env.example para validar compose.yaml
+      - name: Crear archivo .env de prueba desde plantilla
+        run: cp .env.example .env
+
+      # 3. Validacion declarativa de compose.yaml
+      - name: Validar configuracion de Docker Compose
+        run: docker compose config
+
+      # 4. Build de las imagenes frontend y api
+      - name: Construir imagenes Docker
+        run: docker compose build
+
+      # 5. Configurar Python e instalar dependencias para pruebas
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar dependencias de prueba
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r api/requirements.txt
+
+      # 6. Test automatizado de /health y /api/documentos
+      - name: Ejecutar pruebas automatizadas de la API
+        run: pytest api/tests/
+
+      # 7. (Opcional DevSecOps) Escaneo de vulnerabilidades en imagenes
+      # Puedes descomentar este bloque si deseas incluir la practica complementaria:
+      # - name: Escanear imagen API con Trivy
+      #   uses: aquasecurity/trivy-action@master
+      #   with:
+      #     image-ref: s6-proyecto-devops-api
+      #     format: 'table'
+      #     exit-code: '0'
+      #     severity: 'CRITICAL,HIGH'
+
+      # 8. Deploy simulado (sin publicar en servidores externos)
+      - name: Despliegue simulado
+        run: |
+          echo "Simulando despliegue controlado en entorno local..."
+          echo "Comando de despliegue: docker compose up -d --build"
+          echo "Verificacion posterior esperada: docker compose ps y http://localhost:8080"

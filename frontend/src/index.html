@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Catálogo de Documentos</title>
+</head>
+<body>
+  <h1>Catálogo Administrativo de Documentos</h1>
+  <p>Estado del servicio API: <strong id="estado">Verificando...</strong></p>
+  <ul id="lista"></ul>
+
+  <script>
+    fetch('/health')
+      .then(r => r.json())
+      .then(d => document.getElementById('estado').textContent = d.status + ' (' + d.entorno + ')')
+      .catch(() => document.getElementById('estado').textContent = 'Error de conexión');
+
+    fetch('/api/documentos')
+      .then(r => r.json())
+      .then(d => {
+        const ul = document.getElementById('lista');
+        d.documentos.forEach(doc => {
+          const li = document.createElement('li');
+          li.textContent = `[${doc.categoria}] ${doc.titulo} (${doc.version})`;
+          ul.appendChild(li);
+        });
+      });
+  </script>
+</body>
+</html>

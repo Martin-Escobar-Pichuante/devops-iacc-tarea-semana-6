@@ -1,0 +1,50 @@
+services:
+  # Servicio backend en Python Flask (solo accesible dentro de la red interna)
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: catalogo-api
+    # Carga las variables desde el archivo .env local
+    env_file:
+      - .env
+    # No se define 'ports' para no exponer el puerto 5000 directamente al host
+    expose:
+      - "5000"
+    # Comprueba periódicamente que el endpoint /health responda correctamente
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    # Reinicia el contenedor automáticamente salvo detención manual
+    restart: unless-stopped
+    networks:
+      - red-catalogo
+
+  # Servicio frontend en Nginx que atiende al usuario y consulta a la API
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: catalogo-frontend
+    # Publica el puerto 80 del contenedor en el puerto 8080 del equipo anfitrión
+    ports:
+      - "8080:80"
+    # Espera a que el servicio 'api' esté saludable antes de iniciar
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - red-catalogo
+
+# Red interna propia para comunicar 'frontend' y 'api' por nombre de servicio
+networks:
+  red-catalogo:
+    driver: bridge
